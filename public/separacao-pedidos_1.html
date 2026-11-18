@@ -14,6 +14,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@300;400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="/vendor/jsvectormap/js/jsvectormap.min.js"></script>
+<script src="/vendor/jsvectormap/maps/world.js"></script>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Barlow+Condensed:wght@400;600;700;800&display=swap');
 
@@ -483,7 +485,18 @@ textarea.form-input{resize:vertical;min-height:80px;}
 .mapa-popup b{font-size:13.5px;}
 /* mapa de vendas: mapa + painel Mundo › País › Estado › Cidade */
 .mapa-grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:12px;align-items:start;}
-.map-wrap.mapa-grande{aspect-ratio:auto;height:600px;}
+.map-wrap.mapa-grande{aspect-ratio:auto;height:600px;background:var(--mapa-mar);}
+:root{--mapa-mar:#eaf1fb;--mapa-terra:#d5deee;--mapa-lo:#b9cdf8;--mapa-hi:#1a3f9e;--mapa-pin:#e8590c;}
+#mapaGeral .jvm-container{touch-action:none;position:relative;overflow:hidden;height:100%;width:100%;}
+#mapaGeral svg{touch-action:none;}
+.jvm-tooltip{position:absolute;display:none;background:#14213d;color:#fff;font-family:'Inter',sans-serif;font-size:12px;line-height:1.4;padding:6px 9px;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.18);white-space:nowrap;z-index:2000;pointer-events:none;}
+.jvm-tooltip.active{display:block;}
+#mapaGeral .jvm-zoom-btn{position:absolute;left:12px;width:28px;height:28px;border-radius:7px;background:var(--surface);color:var(--text);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:18px;line-height:1;cursor:pointer;user-select:none;box-sizing:border-box;}
+#mapaGeral .jvm-zoom-btn.jvm-zoomin{top:12px;}
+#mapaGeral .jvm-zoom-btn.jvm-zoomout{top:44px;}
+.map-legenda .lg-grad{display:inline-block;width:80px;height:8px;border-radius:2px;background:linear-gradient(90deg,var(--mapa-lo),var(--mapa-hi));vertical-align:0;margin:0 6px;}
+.map-legenda .lg-pin{background:var(--mapa-pin);box-shadow:0 0 0 2px #fff,0 0 0 3px var(--border2);}
+.mp-ficha a{color:var(--green);font-size:12px;font-weight:600;margin-top:6px;}
 .mapa-pin.sel{transform:scale(1.35);box-shadow:0 0 0 3px var(--green),0 2px 6px rgba(0,0,0,.4);}
 .mp-painel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);display:flex;flex-direction:column;max-height:600px;min-width:0;}
 .mp-top{padding:12px 14px;border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:8px;}
@@ -1931,7 +1944,7 @@ function rMapa(){
     </select>
     <button class="btn btn-outline btn-sm" onclick="irMapa({})">Ver o mundo todo</button>
   </div>
-  <div class="map-legenda"><span><i class="lg-entregue"></i>Entregue</span><span><i class="lg-andamento"></i>Em separação</span><span>O número no pino é a quantidade de máquinas</span><span id="mapaStatusGeo" class="map-geo-status"></span></div>
+  <div class="map-legenda"><span>menos<i class="lg-grad"></i>mais vendas</span><span><i class="lg-pin"></i>uma máquina (lugar exato)</span><span>Clique num país; use a rodinha do mouse ou + e − para aproximar</span><span id="mapaStatusGeo" class="map-geo-status"></span></div>
   <div class="mapa-grid">
     <div class="map-wrap mapa-grande" id="mapaGeral"></div>
     <aside class="mp-painel">
@@ -1949,16 +1962,6 @@ function rMapa(){
       <div class="mp-corpo" id="mapaCorpo"></div>
     </aside>
   </div></div>`;
-}
-
-function bindMapaClick(){
-  const c=document.getElementById('mapaGeral');
-  if(!c)return;
-  if(mapaGeralLeaflet){mapaGeralLeaflet.remove();mapaGeralLeaflet=null;mapaGeralMarkers=null;}
-  mapaGeralLeaflet=L.map(c,{scrollWheelZoom:true,minZoom:2,maxBounds:MAPA_LIMITES,maxBoundsViscosity:1.0}).setView(MAPA_CENTRO_PADRAO,MAPA_ZOOM_PADRAO);
-  criarTileLayer().addTo(mapaGeralLeaflet);
-  mapaGeralMarkers=L.layerGroup().addTo(mapaGeralLeaflet);
-  setTimeout(()=>{if(!mapaGeralLeaflet)return;mapaGeralLeaflet.invalidateSize();atualizarMapa(true);},80);
 }
 
 function buscarMapa(v){
@@ -1986,47 +1989,111 @@ function limparBuscaMapa(){
 function lugarParaFiltro(l){return{pais:l.pais,uf:l.uf||'',cidade:l.cidade||''};}
 function irMapa(L){Object.assign(mapaF,{pais:'',uf:'',cidade:'',sel:null},L);atualizarMapa(true);}
 
-function atualizarMapa(enquadrar){
-  if(!mapaGeralMarkers)return[];
-  mapaGeralMarkers.clearLayers();mapaPins={};
-  const todas=maquinasMapa();
-  // um pino por pedido
-  const grupos={};
-  todas.forEach(x=>{(grupos[x.pedido.id]=grupos[x.pedido.id]||{pedido:x.pedido,entregue:x.entregue,lugar:x.lugar,maquinas:[]}).maquinas.push(x.maquina);});
+// Mapa-múndi (jsVectorMap): países coloridos pela quantidade vendida e um pino por máquina
+// no endereço do cliente. Refeito a cada mudança de filtro; o zoom é mantido quando não precisa enquadrar.
+let mapaMundo=null, mapaMundoLista=[];
+function corMapa(n,padrao){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()||padrao;}
+function bindMapaClick(){
+  if(!document.getElementById('mapaGeral'))return;
+  if(mapaMundo){try{mapaMundo.destroy();}catch{}mapaMundo=null;}
+  setTimeout(()=>atualizarMapa(true),30);
+}
+
+function desenharMapaMundo(todas,manterZoom){
+  const el=document.getElementById('mapaGeral');
+  if(!el)return;
+  if(typeof jsVectorMap==='undefined'){el.innerHTML='<div class="mp-vazio" style="padding:20px">Não foi possível carregar o mapa-múndi. Recarregue a página (F5).</div>';return;}
+  const porPais={};
+  todas.forEach(x=>{const p=x.lugar.pais;if(p&&p!==SEM_LOCAL)porPais[p]=(porPais[p]||0)+1;});
+  // máquinas no mesmo endereço ficam lado a lado
   const usados={};
-  Object.values(grupos).forEach(g=>{
-    const loc=locDoPedido(g.pedido);
-    if(!loc)return;
-    // clientes da mesma cidade caem no mesmo ponto: espalha um pouco para todos aparecerem
+  mapaMundoLista=[];
+  todas.forEach(x=>{
+    const loc=locDoPedido(x.pedido);if(!loc)return;
     const k=(+loc.lat).toFixed(3)+','+(+loc.lon).toFixed(3);
     const n=usados[k]=(usados[k]||0)+1;
-    const r=n>1?0.01*Math.sqrt(n-1):0,ang=n*2.4;
-    const lat=+loc.lat+r*Math.sin(ang),lon=+loc.lon+r*Math.cos(ang);
-    const qtd=g.maquinas.length;
-    const naSel=mapaF.sel&&mapaF.sel.pedido===g.pedido.id;
-    const icon=L.divIcon({className:'volux-marker-wrap',html:`<div class="mapa-pin ${g.entregue?'entregue':'andamento'} ${naSel?'sel':''}">${qtd>1?qtd:''}</div>`,iconSize:[22,22],iconAnchor:[11,11]});
-    const mk=L.marker([lat,lon],{icon,zIndexOffset:naSel?1000:0});
-    const l=g.lugar;
-    mk.bindTooltip(`<b>${esc(g.pedido.cliente||'#'+g.pedido.numero)}</b><br>${esc(resumoMaquinas(g.maquinas))}<br>${esc([l.cidade,l.uf].filter(Boolean).join(' - '))}${l.pais&&l.pais!==SEM_LOCAL?', '+esc(nomePais(l.pais)):''}`);
-    mk.on('click',()=>irMapa({...lugarParaFiltro(l),sel:{pedido:g.pedido.id,maquina:g.maquinas.length===1?g.maquinas[0].id:null}}));
-    mk.addTo(mapaGeralMarkers);
-    mapaPins[g.pedido.id]={mk,lat,lon,lugar:l};
+    const r=n>1?0.008*Math.sqrt(n-1):0,ang=n*2.4;
+    mapaMundoLista.push({x,lat:+loc.lat+r*Math.sin(ang),lon:+loc.lon+r*Math.cos(ang)});
   });
+  let antes=null;
+  if(mapaMundo){
+    if(manterZoom)antes={scale:mapaMundo.scale,transX:mapaMundo.transX,transY:mapaMundo.transY};
+    try{mapaMundo.destroy();}catch{}
+    mapaMundo=null;
+  }
+  el.innerHTML='';
+  const selIdx=mapaF.sel&&mapaF.sel.maquina?mapaMundoLista.findIndex(m=>m.x.maquina.id===mapaF.sel.maquina&&m.x.pedido.id===mapaF.sel.pedido):-1;
+  const opcoes={
+    selector:'#mapaGeral',map:'world',backgroundColor:'transparent',
+    zoomButtons:true,zoomOnScroll:true,zoomMax:60,
+    regionsSelectable:true,regionsSelectableOne:true,
+    selectedRegions:mapaF.pais&&mapaF.pais!==SEM_LOCAL?[mapaF.pais]:[],
+    regionStyle:{
+      initial:{fill:corMapa('--mapa-terra','#dfe6f3'),stroke:'#ffffff',strokeWidth:.4,fillOpacity:1},
+      hover:{fillOpacity:.75,cursor:'pointer'},
+      selected:{fill:corMapa('--green','#1a52d8')}
+    },
+    markers:mapaMundoLista.map(m=>({name:nomeMaq(m.x.maquina),coords:[m.lat,m.lon]})),
+    markerStyle:{
+      initial:{fill:corMapa('--mapa-pin','#e8590c'),stroke:'#ffffff',strokeWidth:1.5,r:4.5},
+      hover:{r:7,cursor:'pointer'},
+      selected:{fill:corMapa('--green','#1a52d8'),r:8}
+    },
+    markersSelectable:true,markersSelectableOne:true,
+    selectedMarkers:selIdx>=0?[selIdx]:[],
+    onRegionTooltipShow(ev,tip,code){
+      const q=porPais[code]||0;
+      tip.text(`<b>${esc(nomePais(code))}</b><br>${q?q+' máquina'+(q>1?'s':''):'sem vendas'}`,true);
+    },
+    onMarkerTooltipShow(ev,tip,i){
+      const m=mapaMundoLista[i];if(!m)return;
+      const x=m.x,l=x.lugar,ser=serialMaq(x.maquina);
+      tip.text(`<b>${esc(nomeMaq(x.maquina))}</b>${ser?' · '+esc(ser):''}<br>${esc(x.pedido.cliente||'')}<br>${esc([l.cidade,l.uf].filter(Boolean).join(' - '))}${l.pais&&l.pais!==SEM_LOCAL?', '+esc(nomePais(l.pais)):''}`,true);
+    },
+    onRegionClick(ev,code){
+      setTimeout(()=>irMapa(porPais[code]&&mapaF.pais!==code?{pais:code}:{}),0);
+    },
+    onMarkerClick(ev,i){
+      const m=mapaMundoLista[i];
+      if(m)setTimeout(()=>irMapa({...lugarParaFiltro(m.x.lugar),sel:{pedido:m.x.pedido.id,maquina:m.x.maquina.id}}),0);
+    }
+  };
+  if(Object.keys(porPais).length)opcoes.visualizeData={scale:[corMapa('--mapa-lo','#b9cdf8'),corMapa('--mapa-hi','#1a3f9e')],values:porPais};
+  mapaMundo=new jsVectorMap(opcoes);
+  if(antes){
+    try{mapaMundo.scale=antes.scale;mapaMundo.transX=antes.transX;mapaMundo.transY=antes.transY;mapaMundo._applyTransform();}catch{}
+  }
+}
+
+function atualizarMapa(enquadrar){
+  if(!document.getElementById('mapaGeral'))return[];
+  const todas=maquinasMapa();
+  desenharMapaMundo(todas,!enquadrar);
   renderPainelMapa(todas);
-  if(enquadrar)enquadrarMapa();
+  if(enquadrar)setTimeout(enquadrarMapa,40);
   geocodificarPendentesMapa();
   return todas;
 }
 
 function enquadrarMapa(){
-  if(!mapaGeralLeaflet)return;
-  const s=mapaF.sel&&mapaPins[mapaF.sel.pedido];
-  if(s){mapaGeralLeaflet.setView([s.lat,s.lon],Math.max(mapaGeralLeaflet.getZoom(),14));return;}
-  const pts=Object.values(mapaPins).filter(p=>noLugarMapa({lugar:p.lugar})).map(p=>[p.lat,p.lon]);
-  const maxZoom=mapaF.cidade?13:mapaF.uf?8:mapaF.pais?6:5;
-  if(pts.length===1)mapaGeralLeaflet.setView(pts[0],Math.min(maxZoom,12));
-  else if(pts.length)mapaGeralLeaflet.fitBounds(pts,{padding:[30,30],maxZoom});
-  else if(!mapaF.pais)mapaGeralLeaflet.setView(MAPA_CENTRO_PADRAO,MAPA_ZOOM_PADRAO);
+  if(!mapaMundo)return;
+  const F=mapaF;
+  const doLugar=mapaMundoLista.filter(m=>noLugarMapa(m.x));
+  const centro=ms=>[ms.reduce((a,m)=>a+m.lat,0)/ms.length,ms.reduce((a,m)=>a+m.lon,0)/ms.length];
+  try{
+    const sel=F.sel&&mapaMundoLista.find(m=>m.x.pedido.id===F.sel.pedido&&(!F.sel.maquina||m.x.maquina.id===F.sel.maquina));
+    if(sel)mapaMundo.setFocus({coords:[sel.lat,sel.lon],scale:22,animate:true});
+    else if(F.cidade&&doLugar.length)mapaMundo.setFocus({coords:centro(doLugar),scale:16,animate:true});
+    else if(F.uf&&doLugar.length)mapaMundo.setFocus({coords:centro(doLugar),scale:8,animate:true});
+    else if(F.pais&&F.pais!==SEM_LOCAL&&mapaMundo.regions[F.pais])mapaMundo.setFocus({region:F.pais,animate:true});
+    else if(!F.pais){
+      // sem lugar escolhido: mostra a região onde há vendas (América Latina, no geral)
+      const ms=mapaMundoLista.length?mapaMundoLista:[{lat:-14,lon:-55}];
+      const lats=ms.map(m=>m.lat),lons=ms.map(m=>m.lon);
+      const larg=Math.max(20,Math.max(...lons)-Math.min(...lons),(Math.max(...lats)-Math.min(...lats))*1.4);
+      mapaMundo.setFocus({coords:[(Math.max(...lats)+Math.min(...lats))/2,(Math.max(...lons)+Math.min(...lons))/2],scale:Math.max(1,Math.min(6,260/larg)),animate:true});
+    }
+  }catch{}
 }
 
 function agrupaMapa(lista,chave,nome,sub){
@@ -2092,6 +2159,7 @@ function renderPainelMapa(todas){
       ${linha('Local',esc([l.cidade,l.uf].filter(Boolean).join(' - ')+(l.pais&&l.pais!==SEM_LOCAL?', '+nomePais(l.pais):'')||'—'))}
       ${linha('Endereço',esc([pSel.endereco,pSel.bairro].filter(Boolean).join(', ')||pSel.destino||''))}
       ${linha('Coordenadas',loc?(+loc.lat).toFixed(5)+', '+(+loc.lon).toFixed(5):'ainda sem local no mapa')}
+      ${loc?`<a href="https://www.openstreetmap.org/?mlat=${(+loc.lat).toFixed(5)}&mlon=${(+loc.lon).toFixed(5)}#map=17/${(+loc.lat).toFixed(5)}/${(+loc.lon).toFixed(5)}" target="_blank" rel="noopener">Ver a rua no mapa (abre no navegador) ›</a>`:''}
     </div>`;
     maqs(xm?'Outras máquinas deste pedido':'Máquinas deste pedido',xs.filter(x=>!xm||x.maquina.id!==xm.maquina.id));
   }else if(F.q&&!F.pais){

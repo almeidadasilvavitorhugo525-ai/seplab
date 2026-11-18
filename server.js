@@ -130,6 +130,8 @@ app.use((req, res, next) => {
 });
 app.get('/', (req, res) => res.redirect('/separacao-pedidos_1.html'));
 app.use(express.static(path.join(__dirname, 'public'), { etag: false, lastModified: false }));
+// biblioteca do mapa-múndi (aba Mapa), instalada pelo npm
+app.use('/vendor/jsvectormap', express.static(path.join(__dirname, 'node_modules', 'jsvectormap', 'dist')));
 
 // Os dados ficam em memória (CACHE) e são gravados no banco MariaDB/MySQL
 // e também no data.json, que fica como cópia de segurança.
