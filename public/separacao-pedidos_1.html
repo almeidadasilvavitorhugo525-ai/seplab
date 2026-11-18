@@ -495,7 +495,7 @@ textarea.form-input{resize:vertical;min-height:80px;}
 .mp-busca button{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--muted);font-size:17px;cursor:pointer;padding:0 6px;border-radius:4px;}
 .mp-busca button:hover{color:var(--text);background:var(--surface3);}
 .mp-info{font-size:12px;color:var(--muted);}
-.mp-info[hidden]{display:none;}
+.mp-info[hidden],#btn-instalar-app[hidden]{display:none;}
 .mp-bc{display:flex;flex-wrap:wrap;gap:2px;align-items:center;font-size:13px;}
 .mp-bc button{font:inherit;border:0;background:none;color:var(--green);cursor:pointer;padding:2px 4px;border-radius:4px;}
 .mp-bc button:hover{background:var(--surface3);}
@@ -641,6 +641,10 @@ textarea.form-input{resize:vertical;min-height:80px;}
     <div class="logo-sub" id="logo-sub-text">Pedidos</div>
   </div>
   <div style="display:flex;align-items:center;gap:10px;">
+    <button class="btn-logout" id="btn-instalar-app" onclick="instalarApp()" title="Instala o Volux como aplicativo: abre em janela própria, com o logo do Volux na barra de tarefas" hidden>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><polyline points="7 10 12 15 17 10"/><path d="M5 21h14"/></svg>
+      Instalar aplicativo
+    </button>
     <button class="btn btn-primary btn-sm" id="btn-acao-principal" onclick="abrirNovoPedido()">+ Novo Pedido</button>
     <button class="btn-logout" onclick="abrirLogout()">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
@@ -1149,6 +1153,27 @@ textarea.form-input{resize:vertical;min-height:80px;}
 <script>
 const API='/api/data';
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+// Instalar como aplicativo (Edge/Chrome): o navegador avisa quando dá para instalar;
+// aí aparece o botão "Instalar aplicativo" no cabeçalho. Instalado, o Volux abre em
+// janela própria com o logo dele na barra de tarefas.
+let pedidoInstalacao=null;
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault();
+  pedidoInstalacao=e;
+  const b=document.getElementById('btn-instalar-app');if(b)b.hidden=false;
+});
+window.addEventListener('appinstalled',()=>{
+  pedidoInstalacao=null;
+  const b=document.getElementById('btn-instalar-app');if(b)b.hidden=true;
+});
+async function instalarApp(){
+  if(!pedidoInstalacao)return;
+  pedidoInstalacao.prompt();
+  try{await pedidoInstalacao.userChoice;}catch{}
+  pedidoInstalacao=null;
+  const b=document.getElementById('btn-instalar-app');if(b)b.hidden=true;
+}
 function attrJs(v){return String(v==null?'':v).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');}
 function authHeaders(){const t=sessionStorage.getItem('sl_token');return t?{'x-volux-token':t}:{};}
 function forcarRelogin(){
