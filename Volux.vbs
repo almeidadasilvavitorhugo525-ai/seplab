@@ -31,6 +31,30 @@ Function ServidorRodando()
   On Error GoTo 0
 End Function
 
+' --- Banco de dados (MySQL do XAMPP): liga antes do servidor, se ainda nao estiver ligado ---
+Const XAMPP = "C:\xampp"
+Function MySQLRodando()
+  MySQLRodando = False
+  If FSO.FileExists(XAMPP & "\mysql\bin\mysqladmin.exe") Then
+    MySQLRodando = (WShell.Run("""" & XAMPP & "\mysql\bin\mysqladmin.exe"" -u root -h 127.0.0.1 --connect-timeout=2 ping", 0, True) = 0)
+  End If
+End Function
+
+If Not ServidorRodando() And FSO.FileExists(XAMPP & "\mysql\bin\mysqld.exe") Then
+  If Not MySQLRodando() Then
+    WShell.Run "cmd /c cd /d """ & XAMPP & """ && mysql\bin\mysqld --defaults-file=mysql\bin\my.ini --standalone", 0, False
+    For i = 1 To 30
+      WScript.Sleep 500
+      If MySQLRodando() Then Exit For
+    Next
+    If Not MySQLRodando() Then
+      MsgBox "O banco de dados (MySQL do XAMPP) nao ligou." & vbCrLf & _
+             "O Volux vai abrir mesmo assim e salvar so no arquivo data.json." & vbCrLf & _
+             "Abra o XAMPP, clique em Start no MySQL e depois reinicie o Volux.", vbExclamation, "Volux"
+    End If
+  End If
+End If
+
 If Not ServidorRodando() Then
   If Not FSO.FolderExists(pasta & "\node_modules") Then
     WShell.Run "cmd /c cd /d """ & pasta & """ && npm.cmd install", 1, True

@@ -168,3 +168,6 @@ Registro do que foi feito em cada sessão, para retomar de onde parou.
 - Testado numa cópia com pedidos na Bahia, no Panamá e no Paraguai: todos localizados. O caminho Brasil › Bahia › cidades e a pesquisa "gt26" (2 máquinas em 2 países, ficha com zoom no local) funcionaram, sem erros no console.
 - Diferença do protótipo: os países não ficam coloridos pela quantidade vendida (mapa de ruas do OpenStreetMap). A quantidade aparece no painel.
 - Pendente: campo País/Estado/Cidade no cadastro do pedido (protótipo feito, não aprovado) e envio deste commit para o GitHub (precisa do pedido do usuário).
+
+## Sessão de 18/11/2026
+- **Atalho "Volux" na Área de Trabalho** (pedido do usuário: "um atalho para subir o site"): abre o `Volux.vbs`, que agora também liga o **MySQL do XAMPP** se estiver desligado (`mysqld --standalone`, escondido; espera até 15 s respondendo ao `mysqladmin ping`). Depois liga o servidor do Volux e abre o sistema numa janela própria (Edge/Chrome em modo app). Se o MySQL não ligar, avisa e abre mesmo assim, salvando só no `data.json`. Testado: com o servidor desligado e o MySQL ligado, o atalho subiu o Volux (porta 3000 respondendo).
