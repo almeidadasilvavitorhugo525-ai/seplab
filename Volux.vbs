@@ -71,6 +71,36 @@ If Not ServidorRodando() Then
   End If
 End If
 
+' --- Volux instalado como aplicativo (Edge/Chrome: "Instalar este site como aplicativo") ---
+' O navegador cria um atalho com --app-id no Menu Iniciar. Abrindo por ele, a janela e a
+' barra de tarefas mostram o logo do Volux, e nao o do navegador.
+Dim appCmd
+appCmd = ""
+Sub ProcurarApp(caminho)
+  Dim pastaObj, arq, subp, sc
+  If appCmd <> "" Or Not FSO.FolderExists(caminho) Then Exit Sub
+  Set pastaObj = FSO.GetFolder(caminho)
+  For Each arq In pastaObj.Files
+    If LCase(FSO.GetExtensionName(arq.Name)) = "lnk" And InStr(LCase(arq.Name), "volux") > 0 Then
+      Set sc = WShell.CreateShortcut(arq.Path)
+      If InStr(sc.Arguments, "--app-id=") > 0 Then
+        appCmd = """" & sc.TargetPath & """ " & sc.Arguments
+        Exit Sub
+      End If
+    End If
+  Next
+  For Each subp In pastaObj.SubFolders
+    ProcurarApp subp.Path
+  Next
+End Sub
+If pagina = "separacao-pedidos_1.html" Then
+  ProcurarApp WShell.ExpandEnvironmentStrings("%APPDATA%") & "\Microsoft\Windows\Start Menu\Programs"
+End If
+If appCmd <> "" Then
+  WShell.Run appCmd, 1, False
+  WScript.Quit 0
+End If
+
 navegador = ""
 If FSO.FileExists(WShell.ExpandEnvironmentStrings("%ProgramFiles(x86)%") & "\Microsoft\Edge\Application\msedge.exe") Then
   navegador = WShell.ExpandEnvironmentStrings("%ProgramFiles(x86)%") & "\Microsoft\Edge\Application\msedge.exe"
