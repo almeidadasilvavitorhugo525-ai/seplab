@@ -84,7 +84,8 @@ Sub ProcurarApp(caminho)
     If LCase(FSO.GetExtensionName(arq.Name)) = "lnk" And InStr(LCase(arq.Name), "volux") > 0 Then
       Set sc = WShell.CreateShortcut(arq.Path)
       If InStr(sc.Arguments, "--app-id=") > 0 Then
-        appCmd = """" & sc.TargetPath & """ " & sc.Arguments
+        ' usa so o perfil e o id do app (o atalho de "iniciar com o Windows" tem opcoes a mais)
+        appCmd = """" & sc.TargetPath & """ " & Opcao(sc.Arguments, "--profile-directory=") & " " & Opcao(sc.Arguments, "--app-id=")
         Exit Sub
       End If
     End If
@@ -93,8 +94,16 @@ Sub ProcurarApp(caminho)
     ProcurarApp subp.Path
   Next
 End Sub
+Function Opcao(args, nome)
+  Dim re, m
+  Set re = New RegExp
+  re.Pattern = nome & "(""[^""]*""|\S+)"
+  Set m = re.Execute(args)
+  If m.Count > 0 Then Opcao = m(0).Value Else Opcao = ""
+End Function
 If pagina = "separacao-pedidos_1.html" Then
   ProcurarApp WShell.ExpandEnvironmentStrings("%APPDATA%") & "\Microsoft\Windows\Start Menu\Programs"
+  ProcurarApp WShell.SpecialFolders("Desktop")
 End If
 If appCmd <> "" Then
   WShell.Run appCmd, 1, False
