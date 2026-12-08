@@ -122,10 +122,16 @@ function requireAdmin(req, res, next) {
   next();
 }
 
-app.use(express.json({ limit: '10mb' }));
+app.use(express.json({ limit: '2mb' }));
 app.use((req, res, next) => {
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
   res.setHeader('Pragma', 'no-cache');
+  // Hardening básico: evita o navegador adivinhar o tipo do arquivo (sniffing),
+  // bloqueia abrir o Volux dentro de um <iframe> de outro site (clickjacking) e
+  // não vaza a URL interna para sites externos.
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Referrer-Policy', 'same-origin');
   next();
 });
 app.get('/', (req, res) => res.redirect('/separacao-pedidos_1.html'));

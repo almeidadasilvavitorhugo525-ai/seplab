@@ -3301,7 +3301,7 @@ function toggleItem(pid,iid,mid){
   if(cardEl){cardEl.classList.remove('status-concluido','status-separando','status-aguardando','status-atrasado');cardEl.classList.add(statusClassFor(p));}
   // alerta faltando
   const faltEl=document.getElementById('pfaltando-'+pid);
-  if(faltEl)faltEl.innerHTML=faltando.length>0&&vP>0?`<div class="alerta-faltando"><strong>Faltando ${faltando.length} ${faltando.length===1?'item':'itens'}:</strong> ${faltando.slice(0,6).map(i=>i.nome).join(', ')}${faltando.length>6?` e mais ${faltando.length-6}...`:''}</div>`:'';
+  if(faltEl)faltEl.innerHTML=faltando.length>0&&vP>0?`<div class="alerta-faltando"><strong>Faltando ${faltando.length} ${faltando.length===1?'item':'itens'}:</strong> ${faltando.slice(0,6).map(i=>esc(i.nome)).join(', ')}${faltando.length>6?` e mais ${faltando.length-6}...`:''}</div>`:'';
   // mensagem concluído
   const concEl=document.getElementById('pconcluido-'+pid);
   if(concEl)concEl.innerHTML=vP===100?`<div style="background:rgba(16,185,129,.07);border:1px solid rgba(16,185,129,.25);border-left:3px solid #10b981;border-radius:8px;padding:10px 14px;font-size:13px;color:#059669;margin-bottom:12px;">Todos os itens conferidos. Pedido pronto para envio.</div>`:'';

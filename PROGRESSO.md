@@ -175,3 +175,17 @@ Registro do que foi feito em cada sessão, para retomar de onde parou.
 - **Mapa-múndi do protótipo no Volux** (pedido do usuário: "sobe o mapa do protótipo para o Volux"): a aba Mapa trocou o mapa de ruas (Leaflet) pelo **mapa-múndi do protótipo** (jsVectorMap 1.5.3, instalado pelo npm e servido pelo próprio Volux em `/vendor/jsvectormap`, sem depender de site externo). Países coloridos pela quantidade vendida (azul claro → escuro), **um pino laranja por máquina** no endereço do cliente, clicar no país/pino entra no lugar, rodinha do mouse ou +/− aproximam. O painel (Mundo › País › Estado › Cidade, pesquisa e ficha) continua igual. A ficha ganhou o link "Ver a rua no mapa", que abre o OpenStreetMap no ponto exato. O Leaflet continua no Roteiro e nos mapinhas do cadastro.
 - Testado numa cópia: mapa com 176 países e 12 pinos, Brasil › Bahia, pesquisa "gt26" (2 pinos) e ficha com link, sem erros. Não deu para ver a imagem (o print do Chrome trava em aba local).
 - **Atalho**: o app instalado no Edge (`--app-id=pkbcmfiehbbihapdjlhemgbpopaeojpc`) foi encontrado e o atalho "Volux" abre por ele (janela "Volux" com o logo). O Edge também criou "Volux (1)" na Área de Trabalho e um atalho de **iniciar com o Windows** (pasta Inicializar), que abre o app sem ligar servidor/banco.
+
+## Sessão de 08/12/2026
+
+**Revisão de segurança ("acesse como se fosse um hacker") + correções** (pedido do usuário: "acesse como se fosse um raker invadindo meu sistema" e depois "pode resolver"). Fiz o papel de atacante lendo `server.js`, `db.js` e as telas. Resultado: o sistema está bem feito — senhas só em hash scrypt+salt com `timingSafeEqual`, login com trava de 5 erros/15 min por IP, SQL parametrizado, XSS quase todo coberto por `esc()`, sem CSRF (usa cabeçalho `x-volux-token`, não cookie), backup-download só para admin, operador não cria usuário nem vira admin.
+- **Corrigido agora (seguro, sem quebrar o acesso pelo celular):**
+  - Limite do corpo das requisições de 10 MB → **2 MB** (um funcionário logado mandando um JSON gigante deixava o servidor lento). Testado: payload de 3 MB agora é recusado com 413.
+  - **Cabeçalhos de segurança** em todas as respostas: `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN` (não dá para abrir o Volux dentro de iframe de outro site) e `Referrer-Policy: same-origin`.
+  - XSS cosmético: o alerta "Faltando X itens" (linha ~3304) agora passa o nome pelo `esc()`.
+  - Testado numa cópia na porta 3999 (conectou no banco, cabeçalhos presentes, 413 no payload grande, sem erros).
+- **Deixado como está, de propósito:** `GET /api/network-info` continua sem login porque a página `rede.html` (QR do celular) depende dela, e o que vaza é só o IP interno.
+- **Furo principal que ainda falta decidir (depende do usuário):** o servidor sobe em `0.0.0.0` só em **HTTP**. Qualquer aparelho na mesma rede alcança o Volux e, sem HTTPS, dá para farejar senha/token no login. Opções: HTTPS com certificado local (aviso no celular), ou manter só se a rede for de confiança.
+- **MySQL root sem senha:** fica local (XAMPP), mas o ideal é pôr senha em `db-config.json`. Não fiz no automático para não travar o XAMPP que está rodando.
+
+**Próximo:** decisão do usuário sobre HTTPS e senha do MySQL; pendências antigas (layout A/B/C da tela de Pedidos, etiqueta rolo/A4, cadastrar locais e estoque, trazer data.json/users.json do PC antigo, enviar commits ao GitHub).
