@@ -196,3 +196,10 @@ Registro do que foi feito em cada sessão, para retomar de onde parou.
 - É por essa URL https que a senha vai protegida na rede. Como o certificado é próprio, o navegador/celular mostra um aviso na primeira vez ("não seguro" / "avançar mesmo assim") — é normal, basta aceitar uma vez.
 - Testado numa cópia (portas 3998/3999): HTTP e HTTPS respondem, a tela de login abre pelo https (200) e o /api/login responde pelo https. Sem erros.
 - Pendente: se o IP da rede mudar (DHCP), o aviso do certificado continua, mas funciona; para tirar o aviso de vez seria preciso instalar o certificado no celular. Fazer o atalho/QR do celular apontarem para o https, se o usuário quiser usar sempre o seguro.
+
+**Certificado confiável para o Android** (pedido do usuário: "gera o certificado confiável pro android"):
+- Criada uma **autoridade certificadora própria** (`certs/ca-cert.pem` + `ca-key.pem`, "Volux Root CA", 10 anos) e um **certificado do servidor assinado por ela** (`certs/cert.pem` = cadeia leaf+CA, `key.pem`), com SAN para localhost, 127.0.0.1 e **192.168.1.113** e EKU serverAuth. Tudo em `certs/` (fora do Git).
+- O `server.js` já lê `certs/cert.pem`+`key.pem`, então o HTTPS da 3443 agora apresenta o certificado assinado pela CA. Validado com `openssl s_client` → "Verify return code: 0 (ok)".
+- A CA foi copiada para a Área de Trabalho como **`Volux-CA-android.crt`** para instalar no celular.
+- No Android: instalar essa CA (Ajustes › Segurança › Criptografia e credenciais › Instalar certificado › Certificado CA). Depois `https://192.168.1.113:3443` abre sem aviso e o Chrome oferece "Instalar aplicativo" (tela cheia, logo, câmera).
+- Limite: o certificado vale para o IP 192.168.1.113. Se o IP do PC mudar (DHCP), o aviso volta — vale fixar o IP do PC no roteador. Para trocar o IP do certificado, é só regerar com o novo IP.
