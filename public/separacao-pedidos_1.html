@@ -386,6 +386,24 @@ textarea.form-input{resize:vertical;min-height:80px;}
   .ped-stat-num{font-size:23px;}
   .ph-client{font-size:17px;}
 }
+/* Correções mobile: evita zoom automático do iOS ao focar campos (fonte >= 16px),
+   tabelas largas passam a rolar na horizontal, e o cabeçalho do cartão quebra limpo. */
+@media(max-width:600px){
+  input,select,textarea,.form-input,.est-search-wrap input,.serial-input,.obssep-input,
+  .map-toolbar input,.map-toolbar select,.ordem-select{font-size:16px;}
+  .est-table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  .est-table-wrap table{min-width:560px;}
+  .ph-spacer{display:none;}
+  .ph-row1{flex-wrap:wrap;gap:6px;align-items:center;}
+  .ph-bar-wrap{margin-left:auto;}
+  .ph-order-num{font-size:11px;}
+  .maq-tag{font-size:10px;padding:2px 8px;}
+  [id^="pbotoes-"]{gap:8px;}
+  [id^="pbotoes-"] .btn{flex:1 1 42%;justify-content:center;}
+  .modal{padding-left:16px;padding-right:16px;}
+  .toolbar{gap:8px;}
+  .toolbar .btn,.est-toolbar .btn{white-space:nowrap;}
+}
 
 /* ── LOADING SKELETON ── */
 .sk{background:linear-gradient(90deg,var(--surface2) 25%,var(--surface3) 50%,var(--surface2) 75%);background-size:400% 100%;animation:skPulse 1.4s ease infinite;border-radius:6px;}
