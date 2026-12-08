@@ -203,3 +203,13 @@ Registro do que foi feito em cada sessão, para retomar de onde parou.
 - A CA foi copiada para a Área de Trabalho como **`Volux-CA-android.crt`** para instalar no celular.
 - No Android: instalar essa CA (Ajustes › Segurança › Criptografia e credenciais › Instalar certificado › Certificado CA). Depois `https://192.168.1.113:3443` abre sem aviso e o Chrome oferece "Instalar aplicativo" (tela cheia, logo, câmera).
 - Limite: o certificado vale para o IP 192.168.1.113. Se o IP do PC mudar (DHCP), o aviso volta — vale fixar o IP do PC no roteador. Para trocar o IP do certificado, é só regerar com o novo IP.
+
+**Ajustes de layout no celular (mobile)** (pedido do usuário: "está muito desproporcional... faça os ajustes para o mobile"):
+- Bloco de CSS mobile novo (`@media max-width:600px` e `380px`) em `separacao-pedidos_1.html`:
+  - Header mais baixo e sem sobreposição: logo menor, "Pedidos"/divisor escondidos, botão Sair vira só ícone, "Instalar aplicativo" escondido no celular.
+  - Abas menores; `main` com menos padding.
+  - Barra de busca ocupa a linha toda; Câmera e Imprimir dividem a linha de baixo.
+  - Indicadores (ped-stats) compactos em 2 colunas (número 26px em vez de 34px).
+  - Quadro "Máquinas para separar" em 1 coluna.
+  - Cartão do pedido: nome do cliente 18px, barra/progresso menores, a faixa de informações (destino/endereço/responsável/prazo) empilha verticalmente.
+- Protótipos atualizados para conferência no celular: tela cheia (McSBtyeLeA1teBPrxUZgvg) e moldura de celular (496NCWW1jomnJJ85piPo5d).

@@ -334,6 +334,59 @@ textarea.form-input{resize:vertical;min-height:80px;}
   .modal-drag{display:none;}
 }
 
+/* ── MOBILE (celular) ── */
+@media(max-width:600px){
+  body{font-size:13px;}
+  header{height:54px;padding:0 12px;}
+  .logo-svg{width:30px;height:30px;}
+  .logo-text{font-size:19px;letter-spacing:1px;}
+  .logo-divider,.logo-sub,#btn-instalar-app{display:none;}
+  #btn-acao-principal{padding:8px 11px;font-size:11px;letter-spacing:.4px;}
+  .btn-logout{padding:8px;gap:0;font-size:0;}
+  .btn-logout svg{width:17px;height:17px;}
+
+  .nav-tabs{padding:0 6px;}
+  .nav-tab{padding:0 13px;height:44px;font-size:11px;letter-spacing:1px;}
+
+  main{padding:12px;padding-bottom:40px;}
+
+  /* barra de busca + câmera + imprimir: busca em cima, botões lado a lado embaixo */
+  .est-toolbar{gap:8px;}
+  .est-search-wrap{flex:1 1 100%;min-width:0;}
+  .est-toolbar>.btn{flex:1 1 0;justify-content:center;}
+
+  /* indicadores mais compactos */
+  .ped-stats{grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:14px;}
+  .ped-stat{padding:11px 12px;border-radius:9px;}
+  .ped-stat-num{font-size:26px;margin-bottom:2px;}
+  .ped-stat-lbl{font-size:9px;letter-spacing:1px;}
+
+  /* quadro "máquinas para separar": uma coluna */
+  .tot-maq{padding:12px;}
+  .tot-maq-lista{grid-template-columns:1fr;}
+  .tot-maq-num{font-size:22px;min-width:26px;}
+
+  /* cartão do pedido */
+  .ph-row1{padding:11px 12px 8px;gap:6px;flex-wrap:wrap;}
+  .ph-client{font-size:18px;}
+  .ph-row2{padding:0 12px 10px;}
+  .ph-bar{width:60px;}
+  .ph-pct{font-size:14px;min-width:28px;}
+  .ph-info-strip{flex-direction:column;}
+  .ph-info-item{padding:7px 12px;font-size:11.5px;border-right:none;border-bottom:1px solid var(--border);}
+  .ph-items-badge{margin-left:0;padding:7px 12px;}
+
+  /* formulários e listas */
+  .pedido-body-inner{padding:14px;}
+  .serial-input{max-width:none;}
+  .stats-grid{grid-template-columns:repeat(2,1fr);}
+}
+@media(max-width:380px){
+  .logo-text{font-size:17px;}
+  .ped-stat-num{font-size:23px;}
+  .ph-client{font-size:17px;}
+}
+
 /* ── LOADING SKELETON ── */
 .sk{background:linear-gradient(90deg,var(--surface2) 25%,var(--surface3) 50%,var(--surface2) 75%);background-size:400% 100%;animation:skPulse 1.4s ease infinite;border-radius:6px;}
 @keyframes skPulse{0%{background-position:100% 0;}100%{background-position:-100% 0;}}
