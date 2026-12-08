@@ -189,3 +189,10 @@ Registro do que foi feito em cada sessão, para retomar de onde parou.
 - **MySQL root sem senha:** fica local (XAMPP), mas o ideal é pôr senha em `db-config.json`. Não fiz no automático para não travar o XAMPP que está rodando.
 
 **Próximo:** decisão do usuário sobre HTTPS e senha do MySQL; pendências antigas (layout A/B/C da tela de Pedidos, etiqueta rolo/A4, cadastrar locais e estoque, trazer data.json/users.json do PC antigo, enviar commits ao GitHub).
+
+**HTTPS (continuação da revisão de segurança)** (pedido do usuário: "segue com o HTTPS"):
+- Gerado um certificado próprio em `certs/` (OpenSSL; `cert.pem` + `key.pem`, validade 10 anos, SAN para localhost, 127.0.0.1 e 192.168.1.113). A pasta `certs/` ficou no `.gitignore` (a chave privada não vai para o GitHub).
+- `server.js`: além do HTTP na 3000 (atalhos, QR e app instalado seguem iguais), o Volux agora sobe **HTTPS em paralelo na 3443** (`HTTPS_PORT`, = PORT+443) quando o certificado existe. Sem certificado, roda só em HTTP como antes — nada quebra. O console mostra a linha "Seguro: https://IP:3443".
+- É por essa URL https que a senha vai protegida na rede. Como o certificado é próprio, o navegador/celular mostra um aviso na primeira vez ("não seguro" / "avançar mesmo assim") — é normal, basta aceitar uma vez.
+- Testado numa cópia (portas 3998/3999): HTTP e HTTPS respondem, a tela de login abre pelo https (200) e o /api/login responde pelo https. Sem erros.
+- Pendente: se o IP da rede mudar (DHCP), o aviso do certificado continua, mas funciona; para tirar o aviso de vez seria preciso instalar o certificado no celular. Fazer o atalho/QR do celular apontarem para o https, se o usuário quiser usar sempre o seguro.

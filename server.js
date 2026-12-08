@@ -449,16 +449,40 @@ app.get('/api/network-info', (req, res) => {
 });
 
 const PORT = Number(process.env.PORT) || 3000;
+const HTTPS_PORT = Number(process.env.HTTPS_PORT) || (PORT + 443); // 3000 -> 3443
 const localIP = getLocalIP();
+
+// HTTPS: se existir o certificado em certs/ (gerado uma vez, fica fora do Git),
+// o Volux também sobe em https na HTTPS_PORT. Assim a senha não viaja aberta na
+// rede. O http continua ligado (atalhos, QR e app instalado seguem iguais).
+const CERT_DIR = path.join(__dirname, 'certs');
+function lerCertificado() {
+  try {
+    const key = fs.readFileSync(path.join(CERT_DIR, 'key.pem'));
+    const cert = fs.readFileSync(path.join(CERT_DIR, 'cert.pem'));
+    return { key, cert };
+  } catch { return null; }
+}
 
 let usuarioSeedCriado = null;
 
 iniciarBanco().then(() => { usuarioSeedCriado = seedUsuarioAdmin(); }).then(() => app.listen(PORT, '0.0.0.0', () => {
+  const cred = lerCertificado();
+  let linhaHttps = ' ║  (HTTPS desligado: sem certificado em certs/) ';
+  if (cred) {
+    try {
+      require('https').createServer(cred, app).listen(HTTPS_PORT, '0.0.0.0');
+      linhaHttps = ` ║  Seguro: https://${localIP}:${HTTPS_PORT}`;
+    } catch (e) {
+      linhaHttps = ' ║  (HTTPS falhou: ' + e.message + ') ';
+    }
+  }
   console.log('\n ╔══════════════════════════════════════════╗');
   console.log(' ║              VOLUX - ATIVO               ║');
   console.log(' ╠══════════════════════════════════════════╣');
   console.log(` ║  Local:  http://localhost:${PORT}           ║`);
   console.log(` ║  Rede:   http://${localIP}:${PORT}     ║`);
+  console.log(linhaHttps);
   console.log(' ╠══════════════════════════════════════════╣');
   console.log(' ║  Acesse pelo celular usando o IP da Rede ║');
   console.log(' ║  Pressione Ctrl+C para parar             ║');
