@@ -213,3 +213,18 @@ Registro do que foi feito em cada sessão, para retomar de onde parou.
   - Quadro "Máquinas para separar" em 1 coluna.
   - Cartão do pedido: nome do cliente 18px, barra/progresso menores, a faixa de informações (destino/endereço/responsável/prazo) empilha verticalmente.
 - Protótipos atualizados para conferência no celular: tela cheia (McSBtyeLeA1teBPrxUZgvg) e moldura de celular (496NCWW1jomnJJ85piPo5d).
+
+## Sessão de 22/12/2026
+- **GitHub:** enviados os 3 commits de mobile (pedido do usuário: "o celular já pode subir").
+- **data.json/users.json do PC antigo:** este PC já tem a cópia do pendrive até 21/10/2026 (3 pedidos e 488 produtos iguais). Só falta o que tiver sido lançado no PC antigo depois de 21/10, se tiver. O usuário vai ver se consegue acesso.
+- **Servidor:** estava desligado, junto com o MySQL. Os dois foram ligados. O IP do PC agora é **192.168.1.109** (o certificado do Android é do .113, então o https mostra aviso de novo; fixar o IP no roteador ou regerar o certificado).
+- **Senha:** a senha do usuário `Vitor` foi trocada por uma provisória (passada no chat). Backup em `backups/users-antes-reset-senha-2026-12-22.json`. Falta o usuário trocar em "Usuários".
+- **Roteiro travado** (pedido do usuário: "na hora de traçar as rotas não tá abrindo"): o `Referrer-Policy: same-origin` da revisão de segurança (08/12) tirava o Referer, e o servidor de mapas do OpenStreetMap passou a responder 403 "Access blocked". Voltou para `strict-origin-when-cross-origin` (manda só a origem). Os tiles agora são de `tile.openstreetmap.org`, sem os subdomínios a/b/c. A `fmtDuracao` do Roteiro era sobrescrita pela da Produtividade e mostrava "3 min" para 3.671 km: virou `fmtTempoRota`. Testado: a rota traçou em 5 s com 3 entregas, 3.671 km, 50h05.
+- **Volumes e peso bruto do pedido** (pedido do usuário: "na hora que finalizar o pedido, ele já passa a quantidade de volume e todo o peso"):
+  - Catálogo › Peso & Medidas: coluna nova **Volume próprio** (`catalogoItens[nome].volumeProprio`). Marcar na máquina (ex.: "Gerador de Curvas CNC TLJR", "Forno"). Cada um conta como 1 volume, com o peso já embalado.
+  - Caixas & Pallets: campo **Peso vazia (kg)** (`tara`), que entra no peso bruto.
+  - Cálculo (`calcularEmbalagemPedido`): as peças vão para as caixas. Ao abrir uma caixa, escolhe a menor que leve tudo o que falta (antes abria uma caixinha por peça) e confere as medidas, não só o volume. Os acessórios do kit da máquina não contam. Volumes = itens de volume próprio + caixas + pallets + itens sem caixa.
+  - Etiqueta de Carregamento ("Pedido pronto"): volumes e **peso bruto** já vêm calculados e dá para corrigir; avisa quando falta peso. Salva `p.volumes`/`p.pesoBruto`, e o peso sai no rodapé da etiqueta.
+  - Ao "Mover p/ Histórico", se ninguém preencheu, guarda o calculado. O Histórico mostra volumes e peso. Coluna `peso_bruto` na tabela `pedidos` do MySQL.
+  - Testado numa cópia (porta 3999, banco `volux_teste`, já apagado): TLJR com 48,5 kg + 1 caixa de peças = 2 volumes, 67,2 kg bruto, gravado no banco.
+- **Próximo:** o usuário vai passar os pesos e medidas (peças, caixas e máquinas) para cadastrar no Catálogo.

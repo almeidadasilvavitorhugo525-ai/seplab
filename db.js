@@ -76,6 +76,8 @@ async function conectar() {
   await semBanco.end();
   pool = mysql.createPool({ ...cfg, connectionLimit: 4, charset: 'utf8mb4', dateStrings: true });
   for (const sql of TABELAS) await pool.query(sql);
+  // colunas que entraram depois (bancos criados antes não têm)
+  await pool.query('ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS peso_bruto DECIMAL(10,2) NULL AFTER volumes');
   return cfg;
 }
 
@@ -107,7 +109,7 @@ function linhas(data) {
       txt(p.cep, 20), txt(p.telefone, 60), txt(p.data, 20), txt(p.responsavel, 120), situacao,
       todos.length ? Math.round(feitos / todos.length * 100) : 0, todos.length, feitos,
       p.prioridade === 'urgente' ? 1 : 0, dataHora(p.criadoEm), txt(p.criadoPor, 120), dataHora(p.concluidoEm),
-      txt(p.concluidoPor, 120), txt(p.notaFiscal, 60), num(p.volumes), txt(p.obs, 16000), txt(p.obsSeparacao, 16000),
+      txt(p.concluidoPor, 120), txt(p.notaFiscal, 60), num(p.volumes), num(p.pesoBruto), txt(p.obs, 16000), txt(p.obsSeparacao, 16000),
     ]);
     const item = (i, mid) => its.push([
       txt(p.id, 64), txt(mid, 64), txt(i.id, 64), txt(i.nome), txt(i.categoria, 120), txt(i.qty, 40),
@@ -159,7 +161,7 @@ async function gravarTabelas(data) {
   try {
     await conn.beginTransaction();
     for (const t of ['pedido_itens', 'pedido_maquinas', 'pedidos', 'estoque', 'estoque_movimentos']) await conn.query(`DELETE FROM ${t}`);
-    await inserir(conn, 'pedidos', 'id,numero,cliente,destino,endereco,bairro,cep,telefone,data_envio,responsavel,situacao,progresso,total_itens,itens_separados,urgente,criado_em,criado_por,concluido_em,concluido_por,nota_fiscal,volumes,obs,obs_separacao', L.ped);
+    await inserir(conn, 'pedidos', 'id,numero,cliente,destino,endereco,bairro,cep,telefone,data_envio,responsavel,situacao,progresso,total_itens,itens_separados,urgente,criado_em,criado_por,concluido_em,concluido_por,nota_fiscal,volumes,peso_bruto,obs,obs_separacao', L.ped);
     await inserir(conn, 'pedido_maquinas', 'pedido_id,maquina_id,ordem,nome,modelo,total_itens,itens_separados', L.maq);
     await inserir(conn, 'pedido_itens', 'pedido_id,maquina_id,item_id,nome,categoria,qtd,separado,separado_por,separado_em,serial', L.its);
     await inserir(conn, 'estoque', 'id,codigo,descricao,categoria,quantidade,minimo,local', L.est);
