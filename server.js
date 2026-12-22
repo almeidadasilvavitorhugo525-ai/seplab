@@ -131,7 +131,9 @@ app.use((req, res, next) => {
   // não vaza a URL interna para sites externos.
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
-  res.setHeader('Referrer-Policy', 'same-origin');
+  // Envia só a origem (ex.: http://localhost:3000) para outros sites. O servidor de mapas
+  // do OpenStreetMap bloqueia (403) pedidos sem Referer, por isso não dá para usar 'same-origin'.
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   next();
 });
 app.get('/', (req, res) => res.redirect('/separacao-pedidos_1.html'));
