@@ -99,6 +99,11 @@ main{padding:20px;max-width:1140px;margin:0 auto;padding-bottom:48px;}
 .btn-xs{padding:3px 8px;font-size:10px;}
 .btn-logout{background:transparent;border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--muted);padding:7px 14px;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:11px;letter-spacing:1px;cursor:pointer;display:flex;align-items:center;gap:6px;transition:all .18s;}
 .btn-logout:hover{border-color:var(--danger);color:var(--danger);background:rgba(229,62,62,.06);}
+.btn-atualizar:hover{border-color:#1a52d8;color:#1a52d8;background:rgba(26,82,216,.06);}
+.btn-atualizar.nova{border-color:#1a52d8;background:#1a52d8;color:#fff;animation:pulsoAtualizar 1.6s ease-in-out infinite;}
+.btn-atualizar.nova:hover{background:#1541b0;color:#fff;}
+.btn-atualizar.girando svg{animation:spin .8s linear infinite;}
+@keyframes pulsoAtualizar{0%,100%{box-shadow:0 0 0 0 rgba(26,82,216,.45);}50%{box-shadow:0 0 0 6px rgba(26,82,216,0);}}
 
 /* ── BADGES ── */
 .badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:6px;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:11px;letter-spacing:.8px;text-transform:uppercase;}
@@ -728,6 +733,10 @@ textarea.form-input{resize:vertical;min-height:80px;}
     <button class="btn-logout" id="btn-instalar-app" onclick="instalarApp()" title="Instala o Volux como aplicativo: abre em janela própria, com o logo do Volux na barra de tarefas" hidden>
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><polyline points="7 10 12 15 17 10"/><path d="M5 21h14"/></svg>
       Instalar aplicativo
+    </button>
+    <button class="btn-logout btn-atualizar" id="btn-atualizar" onclick="atualizarSistema()" title="Recarrega o Volux com a versão mais nova (os dados já ficam salvos)">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+      <span id="btn-atualizar-txt">Atualizar</span>
     </button>
     <button class="btn btn-primary btn-sm" id="btn-acao-principal" onclick="abrirNovoPedido()">+ Novo Pedido</button>
     <button class="btn-logout" onclick="abrirLogout()">
@@ -4431,6 +4440,35 @@ async function verificarSenha(){
   }
 }
 setTimeout(()=>document.getElementById('usuario-input').focus(),200);
+
+/* ── ATUALIZAR: recarrega a tela; avisa sozinho quando o servidor tem versão nova ── */
+let VERSAO_CARREGADA=null;
+function atualizarSistema(){
+  const b=document.getElementById('btn-atualizar');
+  if(b)b.classList.add('girando');
+  // dá tempo da última gravação sair antes de recarregar (a aba atual é lembrada)
+  setTimeout(()=>location.reload(),250);
+}
+async function verificarVersao(){
+  try{
+    const r=await fetch('/api/versao',{cache:'no-store'});
+    const{versao}=await r.json();
+    if(!VERSAO_CARREGADA){VERSAO_CARREGADA=versao;return;}
+    if(versao!==VERSAO_CARREGADA){
+      // ninguém mexendo (sem janela aberta nem digitando)? atualiza sozinho; senão, só acende o botão
+      if(typeof recarregarSeLivre==='function')recarregarSeLivre();
+      const b=document.getElementById('btn-atualizar');
+      if(b&&!b.classList.contains('nova')){
+        b.classList.add('nova');
+        b.title='Tem uma versão nova do Volux: clique para atualizar';
+        document.getElementById('btn-atualizar-txt').textContent='Nova versão · Atualizar';
+      }
+    }
+  }catch{}
+}
+verificarVersao();
+setInterval(verificarVersao,60000);
+window.addEventListener('focus',verificarVersao);
 
 function abrirLogout(){document.getElementById('logout-modal').classList.add('open');}
 function fecharLogout(){document.getElementById('logout-modal').classList.remove('open');}

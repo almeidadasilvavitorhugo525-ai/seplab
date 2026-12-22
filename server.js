@@ -445,6 +445,19 @@ app.get('/api/backup-download', requireAuth, requireAdmin, (req, res) => {
   res.send(CACHE != null ? JSON.stringify(JSON.parse(CACHE), null, 2) : fs.readFileSync(DATA_FILE, 'utf8'));
 });
 
+// Versão das telas: muda quando algum arquivo de public/ é alterado ou o servidor é religado.
+// A tela compara com a versão que carregou e mostra o aviso "Nova versão — Atualizar".
+const SERVIDOR_LIGADO_EM = Date.now();
+app.get('/api/versao', (req, res) => {
+  let ultima = SERVIDOR_LIGADO_EM;
+  try {
+    for (const f of fs.readdirSync(path.join(__dirname, 'public'))) {
+      if (/\.(html|js|css)$/.test(f)) ultima = Math.max(ultima, fs.statSync(path.join(__dirname, 'public', f)).mtimeMs);
+    }
+  } catch {}
+  res.json({ versao: String(Math.round(ultima)) });
+});
+
 app.get('/api/network-info', (req, res) => {
   const ip = getLocalIP();
   res.json({ ip, port: PORT, url: `http://${ip}:${PORT}` });
