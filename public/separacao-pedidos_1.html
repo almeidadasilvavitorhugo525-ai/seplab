@@ -99,6 +99,10 @@ main{padding:20px;max-width:1140px;margin:0 auto;padding-bottom:48px;}
 .btn-xs{padding:3px 8px;font-size:10px;}
 .btn-logout{background:transparent;border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--muted);padding:7px 14px;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:11px;letter-spacing:1px;cursor:pointer;display:flex;align-items:center;gap:6px;transition:all .18s;}
 .btn-logout:hover{border-color:var(--danger);color:var(--danger);background:rgba(229,62,62,.06);}
+.car-avisos{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+.car-avisos label{display:flex;align-items:center;gap:8px;min-height:40px;padding:6px 10px;border:1px solid var(--border);border-radius:8px;font-size:13px;cursor:pointer;user-select:none;}
+.car-avisos input{width:18px;height:18px;flex-shrink:0;cursor:pointer;}
+.car-avisos label:has(input:checked){border-color:#1a52d8;background:rgba(26,82,216,.06);color:#1a52d8;font-weight:600;}
 .btn-atualizar:hover{border-color:#1a52d8;color:#1a52d8;background:rgba(26,82,216,.06);}
 .btn-atualizar.nova{border-color:#1a52d8;background:#1a52d8;color:#fff;animation:pulsoAtualizar 1.6s ease-in-out infinite;}
 .btn-atualizar.nova:hover{background:#1541b0;color:#fff;}
@@ -1054,6 +1058,15 @@ textarea.form-input{resize:vertical;min-height:80px;}
       <div class="form-group"><label class="form-label" for="carNota">Nº da Nota Fiscal</label><input class="form-input" id="carNota" placeholder="ex: 012345"></div>
       <div class="form-group"><label class="form-label" for="carTelefone">Telefone</label><input class="form-input" id="carTelefone" type="tel" placeholder="ex: 3223-4289"></div>
       <div class="form-group"><label class="form-label" for="carBairro">Bairro</label><input class="form-input" id="carBairro" placeholder="ex: Centro"></div>
+    </div>
+    <div class="form-group" style="margin-bottom:10px;">
+      <div class="form-label">Avisos de manuseio na etiqueta</div>
+      <div class="car-avisos" id="carAvisos">
+        <label><input type="checkbox" value="fragil"> Frágil</label>
+        <label><input type="checkbox" value="cima"> Este lado para cima</label>
+        <label><input type="checkbox" value="umidade"> Proteger da umidade</label>
+        <label><input type="checkbox" value="empilhar"> Não empilhar</label>
+      </div>
     </div>
     <div style="font-size:12px;color:var(--muted);margin-bottom:10px;" id="carCalculo"></div>
     <div style="font-size:12px;color:var(--muted);margin-bottom:14px;" id="carEndereco"></div>
@@ -5279,7 +5292,7 @@ body{font-family:Arial,Helvetica,sans-serif;color:#000;background:#fff}
 }
 function imprimirEtiquetaPedido(p){if(p)abrirJanelaImpressao(htmlEtiquetaPedido(p));}
 
-// Etiqueta de carregamento (A4, modelo do Canva): uma folha por volume.
+// Etiqueta de carregamento: janela com volumes/peso/NF e impressão no modelo de envio 10 × 15 cm.
 let carregamentoAtual=null,carregamentoDepois=null;
 function acharPedidoQualquer(id){return S.pedidos.find(x=>x.id===id)||S.historico.find(x=>x.id===id);}
 function abrirCarregamento(id,depois){
@@ -5296,7 +5309,17 @@ function abrirCarregamento(id,depois){
   document.getElementById('carTelefone').value=p.telefone||'';
   document.getElementById('carBairro').value=p.bairro||'';
   const podeEditar=S.pedidos.some(x=>x.id===p.id);
-  document.getElementById('carEndereco').innerHTML=`<strong>${esc(p.cliente||'')}</strong> · ${esc(p.endereco||'sem endereço')} · ${esc(p.destino||'')}${p.cep?' · CEP '+esc(p.cep):''}${podeEditar?` · <a href="#" onclick="event.preventDefault();corrigirEnderecoCarregamento()">corrigir endereço</a>`:''}`;
+  // avisos de manuseio: os do pedido; pedido novo começa com os últimos usados neste aparelho
+  let avisosMan=p.avisosManuseio;
+  if(!Array.isArray(avisosMan)){try{avisosMan=JSON.parse(localStorage.getItem('volux_avisos_manuseio')||'[]');}catch{avisosMan=[];}}
+  document.querySelectorAll('#carAvisos input').forEach(c=>c.checked=avisosMan.includes(c.value));
+  const ceps=cepsDoPedido(p);
+  const avisosEnd=[];
+  if(ceps.diferentes)avisosEnd.push(`O CEP do cadastro (<strong>${esc(ceps.doCampo)}</strong>) é diferente do CEP escrito no destino (<strong>${esc(ceps.doDestino)}</strong>). A etiqueta sai com <strong>${esc(ceps.cep)}</strong>.`);
+  else if(ceps.foraDoEstado)avisosEnd.push(`O CEP <strong>${esc(ceps.cep)}</strong> não é de ${esc(ceps.uf)}, o estado do destino. Confira o endereço.`);
+  if(!ceps.cep)avisosEnd.push('Pedido sem CEP.');
+  if(!p.endereco)avisosEnd.push('Pedido sem endereço.');
+  document.getElementById('carEndereco').innerHTML=`Etiqueta de envio 10 × 15 cm, uma por volume. Vai para: <strong>${esc(nomeDestinatario(p))}</strong> · ${esc(p.endereco||'sem endereço')} · ${esc(cidadeUfDoPedido(p))}${ceps.cep?' · CEP '+esc(ceps.cep):''}${podeEditar?` · <a href="#" onclick="event.preventDefault();corrigirEnderecoCarregamento()">corrigir endereço</a>`:''}${avisosEnd.length?`<div style="margin-top:6px;padding:8px 10px;border-radius:6px;background:rgba(229,62,62,.07);border-left:3px solid var(--danger);color:#b91c1c">${avisosEnd.join(' ')}</div>`:''}`;
   atualizarBotaoCarregamento();
   document.getElementById('mCarregamento').classList.add('open');
   setTimeout(()=>document.getElementById('carNota').focus(),150);
@@ -5323,65 +5346,144 @@ function fecharCarregamento(){
   if(depois)setTimeout(depois,200);
 }
 function pularCarregamento(){fecharCarregamento();}
+// Etiqueta de envio (10 × 15 cm, impressora térmica): uma por volume (1/3, 2/3, 3/3).
+// Remetente fixo; destinatário, CEP, NF e volumes vêm do pedido.
+const REMETENTE={
+  nome:'Tooling Equipamentos Óticos',
+  endereco:'Antonio Jose da Silva, 1080',
+  cidade:'Paranavaí/PR',
+  telefone:'(44) 3422-1900',
+  cnpj:'00.235.167/0001-31'
+};
+const UFS_BR=new Set(['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO']);
+// Faixas de CEP de cada estado (5 primeiros dígitos), para conferir se o CEP é do estado do destino.
+const FAIXAS_CEP_UF={SP:[[1000,19999]],RJ:[[20000,28999]],ES:[[29000,29999]],MG:[[30000,39999]],BA:[[40000,48999]],SE:[[49000,49999]],
+  PE:[[50000,56999]],AL:[[57000,57999]],PB:[[58000,58999]],RN:[[59000,59999]],CE:[[60000,63999]],PI:[[64000,64999]],MA:[[65000,65999]],
+  PA:[[66000,68899]],AP:[[68900,68999]],AM:[[69000,69299],[69400,69899]],RR:[[69300,69399]],AC:[[69900,69999]],
+  DF:[[70000,72799],[73000,73699]],GO:[[72800,72999],[73700,76799]],RO:[[76800,76999]],TO:[[77000,77999]],MT:[[78000,78899]],
+  MS:[[79000,79999]],PR:[[80000,87999]],SC:[[88000,89999]],RS:[[90000,99999]]};
+function cepDoEstado(cep,uf){
+  const f=FAIXAS_CEP_UF[uf];if(!f||!cep)return null;
+  const n=parseInt(cep.replace(/\D/g,'').slice(0,5),10);
+  return f.some(([a,b])=>n>=a&&n<=b);
+}
+function ufDoPedido(p){
+  if(p.lugar&&p.lugar.uf&&(!p.lugar.pais||p.lugar.pais==='BR'))return p.lugar.uf;
+  const t=String(p.destino||'').replace(/CEP[:\s]*/ig,'').replace(/\b\d{5}-?\d{3}\b/g,'').trim();
+  const m=t.match(/([A-Za-z]{2})$/);return m&&UFS_BR.has(m[1].toUpperCase())?m[1].toUpperCase():'';
+}
+// CEP da etiqueta: o do campo CEP ou o escrito no destino. Se forem diferentes,
+// vale o que for do estado do destino (ex.: campo com CEP de Paranavaí num pedido para Mossoró/RN).
+function cepsDoPedido(p){
+  const fmt=s=>{const d=String(s||'').replace(/\D/g,'');return d.length===8?d.slice(0,5)+'-'+d.slice(5):'';};
+  const doCampo=fmt(p.cep);
+  const doDestino=fmt((String(p.destino||'').match(/\b\d{5}-?\d{3}\b/)||[''])[0]);
+  const uf=ufDoPedido(p);
+  let cep=doCampo||doDestino;
+  if(doCampo&&doDestino&&doCampo!==doDestino&&cepDoEstado(doCampo,uf)===false&&cepDoEstado(doDestino,uf))cep=doDestino;
+  return{doCampo,doDestino,cep,uf,diferentes:!!(doCampo&&doDestino&&doCampo!==doDestino),foraDoEstado:cepDoEstado(cep,uf)===false};
+}
+// "MOSSORO RN CEP: 59610-210" / "FORTALEZA/CE" -> "MOSSORÓ / RN"
+function cidadeUfDoPedido(p){
+  if(p.lugar&&p.lugar.cidade&&p.lugar.uf&&(!p.lugar.pais||p.lugar.pais==='BR'))return p.lugar.cidade+' / '+p.lugar.uf;
+  let t=String(p.destino||'').replace(/CEP[:\s]*/ig,'').replace(/\b\d{5}-?\d{3}\b/g,'').replace(/\s+/g,' ').trim();
+  const m=t.match(/^(.*?)[\s\/\-–,]+([A-Za-z]{2})$/);
+  if(m&&UFS_BR.has(m[2].toUpperCase()))return m[1].trim()+' / '+m[2].toUpperCase();
+  return t;
+}
+const AVISOS_MANUSEIO={
+  fragil:['Frágil','<svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.8" stroke-linejoin="round"><path d="M7 2h10l-1 7a4 4 0 0 1-8 0z"/><path d="M12 13v7M8 21h8"/><path d="M11 3l1.5 3-2 1.5 1.5 2" stroke-width="1.3"/></svg>'],
+  cima:['Este lado para cima','<svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 18V5M4.5 8.5 8 5l3.5 3.5M16 18V5m-3.5 3.5L16 5l3.5 3.5M3 21h18"/></svg>'],
+  umidade:['Proteger da umidade','<svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 0 1 18 0z"/><path d="M12 11v7a2 2 0 0 0 4 0"/></svg>'],
+  empilhar:['Não empilhar','<svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.8" stroke-linejoin="round"><rect x="6" y="13" width="12" height="8"/><rect x="6" y="3" width="12" height="7"/><path d="M3 2l18 20" stroke-linecap="round"/></svg>']
+};
+function nomeDestinatario(p){return String(p.cliente||'').replace(/^\s*cliente\s*:\s*/i,'').trim();}
 function htmlCarregamento(p,n){
-  const up=v=>esc(String(v||'').toUpperCase());
-  const img=location.origin+'/etiqueta-oculos.png';
-  const folhas=Array.from({length:n},(_,i)=>`
-<section class="folha">
-  <div class="cliente">${up(p.cliente)}</div>
-  <div class="oculos"><span class="traco"></span><img src="${img}" alt=""><span class="traco"></span></div>
-  <div class="linha-grossa"></div>
-  <div class="tel">
-    <svg width="116" height="116" viewBox="0 0 116 116"><circle cx="58" cy="58" r="52" fill="none" stroke="#000" stroke-width="7"/><path d="M44 30c-4 1-9 6-9 13 1 17 21 39 39 41 7 1 12-4 13-8l-11-11c-2-1-4-1-5 0l-5 5c-6-3-13-10-16-16l5-5c1-1 1-3 0-5L44 30z" fill="#000"/></svg>
-    <div>TEL:&nbsp; ${esc(p.telefone||'')}</div>
-  </div>
-  <div class="end">
-    <svg width="104" height="142" viewBox="0 0 104 142"><path d="M52 2C24 2 2 24 2 52c0 30 50 88 50 88s50-58 50-88C102 24 80 2 52 2zm0 72a20 20 0 1 1 0-40 20 20 0 0 1 0 40z" fill="#000"/></svg>
-    <div class="end-txt">
-      <div class="end-rua">ENDEREÇO: ${up(p.endereco)}</div>
-      <div class="end-bairro">${up(p.bairro)}</div>
-      <div class="end-cidade">${up(p.destino)}</div>
+  const{cep}=cepsDoPedido(p);
+  const cepDig=cep.replace(/\D/g,'');
+  let barras='';
+  if(cepDig){
+    try{
+      const s=document.createElementNS('http://www.w3.org/2000/svg','svg');
+      JsBarcode(s,cepDig,{format:'CODE128',displayValue:false,height:60,margin:0,width:2});
+      s.setAttribute('viewBox',`0 0 ${parseFloat(s.getAttribute('width'))} ${parseFloat(s.getAttribute('height'))}`);
+      s.setAttribute('preserveAspectRatio','none');
+      s.removeAttribute('width');s.removeAttribute('height');
+      barras=s.outerHTML;
+    }catch{}
+  }
+  const hoje=new Date().toLocaleDateString('pt-BR');
+  const remDet=[REMETENTE.endereco,REMETENTE.cidade,'Tel.: '+REMETENTE.telefone,'CNPJ: '+REMETENTE.cnpj].map(esc).join(' · ');
+  const logo=location.origin+'/logo-remetente.png';
+  const peso=p.pesoBruto?'Peso bruto total: '+fmtKg(p.pesoBruto):'';
+  const cuidados=(p.avisosManuseio||[]).filter(k=>AVISOS_MANUSEIO[k]).map(k=>`<div class="ic">${AVISOS_MANUSEIO[k][1]}<span>${AVISOS_MANUSEIO[k][0]}</span></div>`).join('');
+  const folhas=Array.from({length:n},(_,k)=>{const i=k+1;return`
+<section class="label">
+  <header class="from">
+    <img src="${logo}" alt="" onerror="this.remove()">
+    <div>
+      <div class="tag">Remetente</div>
+      <div class="co">${esc(REMETENTE.nome)}</div>
+      <div class="det">${remDet}</div>
     </div>
+  </header>
+  <div class="bar"><span>DESTINATÁRIO</span><span>PEDIDO Nº ${esc(p.numero)}</span></div>
+  <div class="to">
+    <div class="name">${esc(nomeDestinatario(p))}</div>
+    ${p.endereco?`<div class="ln">${esc(p.endereco)}</div>`:''}
+    ${p.bairro?`<div class="ln">${esc(p.bairro)}</div>`:''}
+    <div class="city">${esc(cidadeUfDoPedido(p))}</div>
+    ${p.telefone?`<div class="tel">Tel.: ${esc(p.telefone)}</div>`:''}
   </div>
-  <div class="espaco"></div>
-  <div class="pontos"><i></i>${'<b></b>'.repeat(26)}</div>
-  <div class="cep">CEP: ${esc(p.cep||'')}</div>
-  <div class="linha"></div>
-  <div class="vol">VOLUMES: ${n}</div>
-  <div class="linha"></div>
-  <div class="rodape">${p.notaFiscal?'NF '+esc(p.notaFiscal)+' · ':''}VOLUME ${i+1} DE ${n}${p.pesoBruto?' · PESO BRUTO TOTAL '+esc(fmtKg(p.pesoBruto).toUpperCase()):''}</div>
-</section>`).join('');
-  return`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Carregamento ${esc(p.numero)}</title>
-<link href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@700;800&display=swap" rel="stylesheet">
+  <div class="cep">
+    <div><div class="tag">CEP</div><div class="v">${esc(cep||'—')}</div></div>
+    ${barras||'<div></div>'}
+  </div>
+  <div class="info">
+    <div><div class="k">Nota fiscal</div><div class="x">${esc(p.notaFiscal)||'—'}</div></div>
+    <div><div class="k">Data de envio</div><div class="x">${hoje}</div></div>
+    <div class="vol"><div class="k">Volume</div><div class="x">${i} / ${n}</div></div>
+  </div>
+  ${cuidados?`<div class="care">${cuidados}</div>`:'<div style="margin-top:auto"></div>'}
+  <div class="foot"><span>${esc(REMETENTE.nome)}</span>${peso?`<span>${esc(peso)}</span>`:''}<span>Volume ${i} de ${n}</span></div>
+</section>`;}).join('');
+  return`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Etiquetas de envio ${esc(p.numero)}</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <style>
-@page{size:A4;margin:0}
-*{box-sizing:border-box;margin:0;padding:0}
-body{background:#fff;color:#000;font-family:'League Spartan','Arial Black',Arial,sans-serif;font-weight:700}
-.folha{width:707px;height:1000px;zoom:1.1227;padding:30px 34px 20px;display:flex;flex-direction:column;page-break-after:always;break-after:page;overflow:hidden}
-.folha:last-child{page-break-after:auto;break-after:auto}
-.cliente{font-size:50px;line-height:1.02;padding-left:8px;max-height:156px;overflow:hidden}
-.oculos{display:flex;align-items:center;gap:22px;margin-top:12px;padding:0 12px}
-.oculos img{width:295px;height:105px;object-fit:contain}
-.traco{flex:1;height:6px;background:#000;border-radius:3px}
-.linha-grossa{height:7px;background:#000;border-radius:4px;margin-top:40px}
-.tel{display:flex;align-items:center;gap:22px;margin-top:56px;font-size:62px;font-weight:800;white-space:nowrap}
-.tel svg{flex-shrink:0}
-.end{display:flex;align-items:center;gap:24px;margin-top:56px}
-.end svg{flex-shrink:0}
-.end-txt{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px}
-.end-rua{font-size:30px;line-height:1.15}
-.end-bairro{font-size:38px}
-.end-cidade{font-size:36px;margin-top:14px}
-.espaco{flex:1}
-.pontos{display:flex;justify-content:space-between;align-items:center;position:relative;padding:0 8px}
-.pontos i{position:absolute;left:12px;right:12px;top:50%;height:1px;background:#000}
-.pontos b{width:9px;height:9px;border-radius:50%;background:#000;position:relative}
-.cep,.vol{font-size:44px;text-align:center}
-.cep{margin-top:36px}
-.vol{margin-top:14px}
-.linha{height:4px;background:#000;border-radius:2px;margin:16px 70px 0}
-.rodape{font-size:18px;text-align:center;margin-top:12px;letter-spacing:1px}
-@media screen{body{background:#e5e7eb}.folha{background:#fff;margin:20px auto;box-shadow:0 2px 12px rgba(0,0,0,.2)}}
+@page{size:100mm 150mm;margin:0}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+body{background:#fff;color:#000;font-family:Inter,Arial,Helvetica,sans-serif}
+.label{width:100mm;height:150mm;padding:4mm;display:flex;flex-direction:column;gap:2.2mm;overflow:hidden;page-break-after:always;break-after:page}
+.label:last-child{page-break-after:auto;break-after:auto}
+.from{display:flex;align-items:center;gap:3mm;border-bottom:.6mm solid #000;padding-bottom:2.2mm}
+.from img{height:15mm;max-width:30mm;object-fit:contain}
+.from .co{font-weight:800;font-size:12pt;line-height:1.05;text-transform:uppercase}
+.from .det{font-size:6.8pt;line-height:1.3;color:#222;margin-top:.8mm}
+.tag{font-size:6.5pt;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.bar{background:#000;color:#fff;padding:1.2mm 2.5mm;display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:9pt}
+.to{padding:0 .5mm}
+.to .name{font-size:17pt;font-weight:900;line-height:1.05;text-transform:uppercase;margin-bottom:1.6mm;overflow-wrap:anywhere;max-height:37mm;overflow:hidden}
+.to .ln{font-size:10.5pt;font-weight:600;line-height:1.3;text-transform:uppercase}
+.to .city{font-size:12pt;font-weight:800;text-transform:uppercase;margin-top:.6mm}
+.to .tel{font-size:10pt;font-weight:600;margin-top:1.2mm}
+.cep{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3mm;align-items:center;border:.6mm solid #000;padding:2mm 2.5mm}
+.cep .v{font-size:19pt;font-weight:900;line-height:1;white-space:nowrap}
+.cep svg{width:100%;height:13mm;display:block}
+.info{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.15fr);border:.4mm solid #000}
+.info>div{padding:1.4mm 2mm;border-right:.4mm solid #000}
+.info>div:last-child{border-right:0}
+.info .k{font-size:6.3pt;font-weight:700;text-transform:uppercase;color:#333}
+.info .x{font-size:9.5pt;font-weight:700;overflow-wrap:anywhere;line-height:1.2}
+.vol{background:#000;color:#fff}
+.vol .k{color:#fff}
+.vol .x{font-size:17pt;font-weight:900;line-height:1}
+.care{display:flex;gap:2mm;margin-top:auto;border-top:.4mm solid #000;padding-top:2mm;align-items:stretch}
+.care .ic{flex:1;border:.4mm solid #000;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1mm;gap:.6mm}
+.care svg{width:9mm;height:9mm}
+.care span{font-size:5.8pt;font-weight:800;text-transform:uppercase;text-align:center;line-height:1.1}
+.foot{display:flex;justify-content:space-between;gap:2mm;font-size:6pt;color:#333;padding-top:1mm}
+*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+@media screen{body{background:#e9ebee;padding:20px;display:flex;flex-wrap:wrap;gap:20px;justify-content:center}.label{background:#fff;box-shadow:0 2px 14px rgba(0,0,0,.15)}}
 </style></head><body>${folhas}
 <script>
 window.onload=async()=>{
@@ -5398,6 +5500,8 @@ function imprimirCarregamento(){
   p.volumes=n;
   const peso=parseFloat(String(document.getElementById('carPeso').value).replace(/\./g,'').replace(',','.'));
   if(peso>0)p.pesoBruto=+peso.toFixed(2);else delete p.pesoBruto;
+  p.avisosManuseio=[...document.querySelectorAll('#carAvisos input:checked')].map(c=>c.value);
+  try{localStorage.setItem('volux_avisos_manuseio',JSON.stringify(p.avisosManuseio));}catch{}
   p.notaFiscal=document.getElementById('carNota').value.trim();
   p.telefone=document.getElementById('carTelefone').value.trim();
   p.bairro=document.getElementById('carBairro').value.trim();
